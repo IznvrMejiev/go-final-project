@@ -2,55 +2,50 @@ package tests
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"testing"
 	"time"
 
+	"go-final-project/pkg/db"
+
 	"github.com/stretchr/testify/assert"
 )
 
-func addTask(t *testing.T, task task) string {
-	ret, err := postJSON("api/task", map[string]any{
-		"date":    task.date,
-		"title":   task.title,
-		"comment": task.comment,
-		"repeat":  task.repeat,
-	}, http.MethodPost)
-	assert.NoError(t, err)
-	assert.NotNil(t, ret["id"])
-	id := fmt.Sprint(ret["id"])
-	assert.NotEmpty(t, id)
-	return id
-}
+// func addTask(t *testing.T, task task) string { ... } - УДАЛЕНО (Теперь в utils_test.go)
 
-func getTasks(t *testing.T, search string) []map[string]string {
+// func notFoundTask(t *testing.T, id string) { ... } - УДАЛЕНО (Теперь в utils_test.go)
+
+func getTasks(t *testing.T, search string) []map[string]interface{} {
 	url := "api/tasks"
-	if Search {
+	if Search { // Предполагается, что переменная Search доступна
 		url += "?search=" + search
 	}
+	// Предполагается, что requestJSON доступна
 	body, err := requestJSON(url, nil, http.MethodGet)
 	assert.NoError(t, err)
 
-	var m map[string][]map[string]string
+	var m map[string][]map[string]interface{}
 	err = json.Unmarshal(body, &m)
 	assert.NoError(t, err)
+
+	// Теперь тип возвращаемого значения соответствует типу m["tasks"]
 	return m["tasks"]
 }
 
 func TestTasks(t *testing.T) {
-	db := openDB(t)
-	defer db.Close()
+	// 1. Очистка
+	err := db.ClearTable()
+	assert.NoError(t, err, "Ошибка при очистке таблицы перед тестом")
 
-	now := time.Now()
-	_, err := db.Exec("DELETE FROM scheduler")
-	assert.NoError(t, err)
-
+	// Проверяем, что список задач пуст
 	tasks := getTasks(t, "")
 	assert.NotNil(t, tasks)
 	assert.Empty(t, tasks)
 
-	addTask(t, task{
+	now := time.Now()
+
+	// Первая группа задач (должна быть 3)
+	addTask(t, task{ // task и addTask теперь приходят из utils_test.go
 		date:    now.Format(`20060102`),
 		title:   "Просмотр фильма",
 		comment: "с попкорном",
@@ -71,8 +66,9 @@ func TestTasks(t *testing.T) {
 		repeat:  "d 30",
 	})
 	tasks = getTasks(t, "")
-	assert.Equal(t, len(tasks), 3)
+	assert.Equal(t, 3, len(tasks), "Ожидали 3 задачи, получили: %d. Вставка не работает!", len(tasks))
 
+	// Вторая группа задач (должна быть 6)
 	now = now.AddDate(0, 0, 2)
 	date = now.Format(`20060102`)
 	addTask(t, task{
@@ -95,14 +91,13 @@ func TestTasks(t *testing.T) {
 	})
 
 	tasks = getTasks(t, "")
-	assert.Equal(t, len(tasks), 6)
+	assert.Equal(t, 6, len(tasks), "Ожидали 6 задач, получили: %d. Вставка не работает!", len(tasks))
 
 	if !Search {
 		return
 	}
 	tasks = getTasks(t, "УК")
-	assert.Equal(t, len(tasks), 1)
+	assert.Equal(t, 1, len(tasks))
 	tasks = getTasks(t, now.Format(`02.01.2006`))
-	assert.Equal(t, len(tasks), 3)
-
+	assert.Equal(t, 3, len(tasks))
 }
