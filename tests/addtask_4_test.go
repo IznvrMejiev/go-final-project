@@ -74,23 +74,16 @@ func postJSON(apipath string, values map[string]any, method string) (map[string]
 	return m, err
 }
 
-type task struct {
-	date    string
-	title   string
-	comment string
-	repeat  string
-}
-
 func TestAddTask(t *testing.T) {
 	db := openDB(t)
 	defer db.Close()
 
 	tbl := []task{
-		{"20240129", "", "", ""},
-		{"20240192", "Qwerty", "", ""},
-		{"28.01.2024", "Заголовок", "", ""},
-		{"20240112", "Заголовок", "", "w"},
-		{"20240212", "Заголовок", "", "ooops"},
+		{date: "20240129", title: "", comment: "", repeat: ""},
+		{date: "20240192", title: "Qwerty", comment: "", repeat: ""},
+		{date: "28.01.2024", title: "Заголовок", comment: "", repeat: ""},
+		{date: "20240112", title: "Заголовок", comment: "", repeat: "w"},
+		{date: "20240212", title: "Заголовок", comment: "", repeat: "ooops"},
 	}
 	for _, v := range tbl {
 		m, err := postJSON("api/task", map[string]any{
@@ -154,17 +147,17 @@ func TestAddTask(t *testing.T) {
 	}
 
 	tbl = []task{
-		{"", "Заголовок", "", ""},
-		{"20231220", "Сделать что-нибудь", "Хорошо отдохнуть", ""},
-		{"20240108", "Уроки", "", "d 10"},
-		{"20240102", "Отдых в Сочи", "На лыжах", "y"},
-		{"today", "Фитнес", "", "d 1"},
-		{"today", "Шмитнес", "", ""},
+		{date: "", title: "Заголовок", comment: "", repeat: ""},
+		{date: "20231220", title: "Сделать что-нибудь", comment: "Хорошо отдохнуть", repeat: ""},
+		{date: "20240108", title: "Уроки", comment: "", repeat: "d 10"},
+		{date: "20240102", title: "Отдых в Сочи", comment: "На лыжах", repeat: "y 0102"},
+		{date: "today", title: "Фитнес", comment: "", repeat: "d 1"},
+		{date: "today", title: "Шмитнес", comment: "", repeat: ""},
 	}
 	check()
 	if FullNextDate {
 		tbl = []task{
-			{"20240129", "Сходить в магазин", "", "w 1,3,5"},
+			{date: "20240129", title: "Сходить в магазин", comment: "", repeat: "w 1,3,5"},
 		}
 		check()
 	}
